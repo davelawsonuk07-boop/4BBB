@@ -156,13 +156,17 @@
       border-radius: 14px;
     }
 
+    .share-actions {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
     .whatsapp-btn {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      width: 100%;
-      margin-top: 16px;
       padding: 12px;
       background-color: #25D366;
       color: #ffffff;
@@ -170,11 +174,27 @@
       border-radius: 8px;
       font-size: 1rem;
       font-weight: 700;
+      text-decoration: none;
       cursor: pointer;
     }
 
     .whatsapp-btn:hover {
       background-color: #1ebe5d;
+    }
+
+    .copy-btn {
+      padding: 12px;
+      background-color: #374151;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background-color: #1f2937;
     }
 
     .footer-note {
@@ -250,25 +270,29 @@
         <tbody id="results-body"></tbody>
       </table>
 
-      <button type="button" class="whatsapp-btn" onclick="shareToWhatsApp()">
-        Share Strokes to WhatsApp
-      </button>
+      <div class="share-actions">
+        <a id="wa-link" class="whatsapp-btn" href="#" target="_blank" rel="noopener">
+          Share to WhatsApp
+        </a>
+        <button type="button" id="copy-btn" class="copy-btn" onclick="copyResults()">
+          Copy Text
+        </button>
+      </div>
     </div>
 
     <div class="footer-note">4BBB Matchplay (90% of Difference from Lowest Playing Hcp)</div>
   </div>
   <script>
-    const courses = {
+    var courses = {
       red: { name: 'Red Course', slope: 122, cr: 68.6, par: 72 },
       yellow: { name: 'Yellow Course', slope: 132, cr: 71.8, par: 72 }
     };
 
-    let latestResults = [];
-    let latestCourseLabel = '';
+    var latestSummary = '';
 
     function handleCourseChange() {
-      const courseKey = document.getElementById('course').value;
-      const customBox = document.getElementById('custom-course-box');
+      var courseKey = document.getElementById('course').value;
+      var customBox = document.getElementById('custom-course-box');
 
       if (courseKey === 'custom') {
         customBox.classList.remove('hidden');
@@ -280,9 +304,9 @@
     }
 
     function getActiveCourse() {
-      const courseKey = document.getElementById('course').value;
+      var courseKey = document.getElementById('course').value;
       if (courseKey !== 'custom') {
-        const c = courses[courseKey];
+        var c = courses[courseKey];
         return {
           name: c.name,
           slope: c.slope,
@@ -292,9 +316,9 @@
         };
       }
 
-      const slope = parseFloat(document.getElementById('custom-slope').value);
-      const cr = parseFloat(document.getElementById('custom-cr').value);
-      const par = parseFloat(document.getElementById('custom-par').value);
+      var slope = parseFloat(document.getElementById('custom-slope').value);
+      var cr = parseFloat(document.getElementById('custom-cr').value);
+      var par = parseFloat(document.getElementById('custom-par').value);
 
       if (isNaN(slope) || isNaN(cr) || isNaN(par)) {
         return null;
@@ -309,25 +333,24 @@
     }
 
     function calculate() {
-      const course = getActiveCourse();
-      const resultsBox = document.getElementById('results-box');
-      const resultsBody = document.getElementById('results-body');
+      var course = getActiveCourse();
+      var resultsBox = document.getElementById('results-box');
+      var resultsBody = document.getElementById('results-body');
 
       if (!course) {
         resultsBox.classList.add('hidden');
-        latestResults = [];
         return;
       }
 
-      const players = [];
+      var players = [];
 
-      for (let i = 1; i <= 4; i++) {
-        const rawName = document.getElementById('name' + i).value.trim();
-        const hiVal = parseFloat(document.getElementById('hi' + i).value);
+      for (var i = 1; i <= 4; i++) {
+        var rawName = document.getElementById('name' + i).value.trim();
+        var hiVal = parseFloat(document.getElementById('hi' + i).value);
 
         if (!isNaN(hiVal)) {
-          const exactCH = hiVal * (course.slope / 113) + (course.cr - course.par);
-          const playingHcp = Math.round(exactCH);
+          var exactCH = hiVal * (course.slope / 113) + (course.cr - course.par);
+          var playingHcp = Math.round(exactCH);
 
           players.push({
             slot: i,
@@ -342,18 +365,15 @@
 
       if (players.length < 2) {
         resultsBox.classList.add('hidden');
-        latestResults = [];
         return;
       }
 
-      const lowestPlaying = Math.min.apply(null, players.map(function(p) { return p.playingHcp; }));
+      var lowestPlaying = Math.min.apply(null, players.map(function(p) { return p.playingHcp; }));
 
-      latestCourseLabel = course.label;
-      latestResults = players.map(function(p) {
-        const diff = p.playingHcp - lowestPlaying;
-        const strokes = Math.round(diff * 0.9);
+      var results = players.map(function(p) {
+        var diff = p.playingHcp - lowestPlaying;
+        var strokes = Math.round(diff * 0.9);
         return {
-          slot: p.slot,
           team: p.team,
           name: p.name,
           hi: p.hi,
@@ -363,74 +383,53 @@
         };
       });
 
-      const teamA = latestResults.filter(function(p) { return p.team === 'Team A'; });
-      const teamB = latestResults.filter(function(p) { return p.team === 'Team B'; });
+      var teamA = results.filter(function(p) { return p.team === 'Team A'; });
+      var teamB = results.filter(function(p) { return p.team === 'Team B'; });
 
-      let tableHtml = '';
+      var tableHtml = '';
+      var lines = ['*4BBB Matchplay Strokes*', 'Course: ' + course.label, ''];
 
       if (teamA.length > 0) {
         tableHtml += '<tr class="table-team-row"><td colspan="4">Team A</td></tr>';
-        tableHtml += teamA.map(function(p) {
-          return '<tr>' +
-            '<td>' + p.name + '</td>' +
-            '<td>' + p.exactCH + '</td>' +
-            '<td>' + p.playingHcp + '</td>' +
-            '<td><span class="strokes-badge">' + p.strokes + '</span></td>' +
-          '</tr>';
-        }).join('');
-      }
-
-      if (teamB.length > 0) {
-        tableHtml += '<tr class="table-team-row"><td colspan="4">Team B</td></tr>';
-        tableHtml += teamB.map(function(p) {
-          return '<tr>' +
-            '<td>' + p.name + '</td>' +
-            '<td>' + p.exactCH + '</td>' +
-            '<td>' + p.playingHcp + '</td>' +
-            '<td><span class="strokes-badge">' + p.strokes + '</span></td>' +
-          '</tr>';
-        }).join('');
-      }
-
-      resultsBody.innerHTML = tableHtml;
-      resultsBox.classList.remove('hidden');
-    }
-
-    function buildSummaryText() {
-      const teamA = latestResults.filter(function(p) { return p.team === 'Team A'; });
-      const teamB = latestResults.filter(function(p) { return p.team === 'Team B'; });
-
-      let lines = [
-        '*4BBB Matchplay Strokes*',
-        'Course: ' + latestCourseLabel,
-        ''
-      ];
-
-      if (teamA.length > 0) {
         lines.push('*Team A*');
         teamA.forEach(function(p) {
-          const shotWord = p.strokes === 1 ? 'shot' : 'shots';
-          lines.push('• ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+          var shotWord = p.strokes === 1 ? 'shot' : 'shots';
+          tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
+          lines.push('- ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
         });
         lines.push('');
       }
 
       if (teamB.length > 0) {
+        tableHtml += '<tr class="table-team-row"><td colspan="4">Team B</td></tr>';
         lines.push('*Team B*');
         teamB.forEach(function(p) {
-          const shotWord = p.strokes === 1 ? 'shot' : 'shots';
-          lines.push('• ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+          var shotWord = p.strokes === 1 ? 'shot' : 'shots';
+          tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
+          lines.push('- ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
         });
       }
 
-      return lines.join('\n').trim();
+      resultsBody.innerHTML = tableHtml;
+      latestSummary = lines.join('\n').trim();
+
+      var waLink = document.getElementById('wa-link');
+      waLink.href = 'https://whatsapp.com' + encodeURIComponent(latestSummary);
+
+      resultsBox.classList.remove('hidden');
     }
 
-    function shareToWhatsApp() {
-      if (latestResults.length < 2) return;
-      const text = buildSummaryText();
-      const url = 'https://whatsapp.com' + encodeURIComponent(text);
-      window.location.href = url;
+    function copyResults() {
+      if (!latestSummary) return;
+      var btn = document.getElementById('copy-btn');
+      navigator.clipboard.writeText(latestSummary).then(function() {
+        btn.textContent = 'Copied!';
+        btn.style.backgroundColor = '#065f46';
+        setTimeout(function() {
+          btn.textContent = 'Copy Text';
+          btn.style.backgroundColor = '#374151';
+        }, 2000);
+      });
     }
   </script>
 
