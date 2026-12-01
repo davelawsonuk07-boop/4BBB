@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4BBB Matchplay Stroke Calculator</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f3f4f6;
+      margin: 0;
+      padding: 16px;
+      color: #1f2937;
+    }
+
+    .calc-card {
+      max-width: 520px;
+      margin: 0 auto;
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.35rem;
+      color: #111827;
+      text-align: center;
+    }
+
+    .course-select {
+      margin-bottom: 16px;
+    }
+
+    .course-select label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+
+    select, input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    select:focus, input:focus {
+      outline: none;
+      border-color: #065f46;
+      box-shadow: 0 0 0 2px rgba(6, 95, 70, 0.15);
+    }
+
+    .team-header {
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #065f46;
+      margin: 16px 0 8px;
+    }
+
+    .player-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .results {
+      margin-top: 20px;
+      border-top: 2px solid #e5e7eb;
+      padding-top: 16px;
+    }
+
+    .results.hidden {
+      display: none;
+    }
+
+    h3 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      text-align: center;
+      color: #111827;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    th, td {
+      padding: 9px 6px;
+      text-align: center;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+
+    th:first-child, td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .strokes-badge {
+      display: inline-block;
+      background: #065f46;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 14px;
+    }
+
+    .footer-note {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="calc-card">
+    <h2>4BBB Matchplay Calculator</h2>
+    
+    <div class="course-select">
+      <label for="course">Select Course:</label>
+      <select id="course" onchange="calculate()">
+        <option value="yellow" selected>Yellow Course (Slope 132 | CR 71.8 | Par 72)</option>
+        <option value="red">Red Course (Slope 131 | CR 74.2 | Par 72)</option>
+      </select>
+    </div>
+
+    <div class="players-grid">
+      <div class="team-header">Team A</div>
+      <div class="player-row">
+        <input type="text" id="name1" placeholder="Player 1 Name" oninput="calculate()">
+        <input type="number" id="hi1" placeholder="HI" step="0.1" oninput="calculate()">
+      </div>
+      <div class="player-row">
+        <input type="text" id="name2" placeholder="Player 2 Name" oninput="calculate()">
+        <input type="number" id="hi2" placeholder="HI" step="0.1" oninput="calculate()">
+      </div>
+
+      <div class="team-header">Team B</div>
+      <div class="player-row">
+        <input type="text" id="name3" placeholder="Player 3 Name" oninput="calculate()">
+        <input type="number" id="hi3" placeholder="HI" step="0.1" oninput="calculate()">
+      </div>
+      <div class="player-row">
+        <input type="text" id="name4" placeholder="Player 4 Name" oninput="calculate()">
+        <input type="number" id="hi4" placeholder="HI" step="0.1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div id="results-box" class="results hidden">
+      <h3>Matchplay Strokes Received</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Course</th>
+            <th>Playing (90%)</th>
+            <th>Strokes</th>
+          </tr>
+        </thead>
+        <tbody id="results-body"></tbody>
+      </table>
+    </div>
+
+    <div class="footer-note">WHS 4BBB Matchplay (90% Allowance)</div>
+  </div>
+
+  <script>
+    const courses = {
+      red: { slope: 131, cr: 74.2, par: 72 },
+      yellow: { slope: 132, cr: 71.8, par: 72 }
+    };
+
+    function calculate() {
+      const courseKey = document.getElementById('course').value;
+      const course = courses[courseKey];
+      const players = [];
+
+      for (let i = 1; i <= 4; i++) {
+        const rawName = document.getElementById(`name${i}`).value.trim();
+        const hiVal = parseFloat(document.getElementById(`hi${i}`).value);
+
+        if (!isNaN(hiVal)) {
+          const exactCH = hiVal * (course.slope / 113) + (course.cr - course.par);
+          const roundedCH = Math.round(exactCH);
+          const playingHcp = Math.round(exactCH * 0.9);
+
+          players.push({
+            name: rawName || `Player ${i}`,
+            courseHcp: roundedCH,
+            playingHcp: playingHcp
+          });
+        }
+      }
+
+      const resultsBox = document.getElementById('results-box');
+      const resultsBody = document.getElementById('results-body');
+
+      if (players.length < 2) {
+        resultsBox.classList.add('hidden');
+        return;
+      }
+
+      const lowestPlaying = Math.min(...players.map(p => p.playingHcp));
+
+      resultsBody.innerHTML = players.map(p => {
+        const strokes = p.playingHcp - lowestPlaying;
+        return `
+          <tr>
+            <td>${p.name}</td>
+            <td>${p.courseHcp}</td>
+            <td>${p.playingHcp}</td>
+            <td><span class="strokes-badge">${strokes}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      resultsBox.classList.remove('hidden');
+    }
+  </script>
+
+</body>
+</html>
