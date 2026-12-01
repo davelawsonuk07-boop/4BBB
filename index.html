@@ -396,9 +396,7 @@
       resultsBox.classList.remove('hidden');
     }
 
-    function shareToWhatsApp() {
-      if (latestResults.length < 2) return;
-
+    function buildSummaryText() {
       const teamA = latestResults.filter(function(p) { return p.team === 'Team A'; });
       const teamB = latestResults.filter(function(p) { return p.team === 'Team B'; });
 
@@ -425,8 +423,14 @@
         });
       }
 
-      const message = encodeURIComponent(lines.join('\n').trim());
-      window.open('https://wa.me' + message, '_blank');
+      return lines.join('\n').trim();
+    }
+
+    function shareToWhatsApp() {
+      if (latestResults.length < 2) return;
+      const text = buildSummaryText();
+      const url = 'https://whatsapp.com' + encodeURIComponent(text);
+      window.location.href = url;
     }
   </script>
 
