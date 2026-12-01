@@ -271,7 +271,7 @@
       </table>
 
       <div class="share-actions">
-        <a id="wa-link" class="whatsapp-btn" href="#" target="_blank" rel="noopener">
+        <a id="wa-link" class="whatsapp-btn" href="#">
           Share to WhatsApp
         </a>
         <button type="button" id="copy-btn" class="copy-btn" onclick="copyResults()">
@@ -399,7 +399,7 @@
         teamA.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
           tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push(p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + ') -> ' + p.strokes + ' ' + shotWord);
+          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord);
         });
         lines.push('');
       }
@@ -410,7 +410,7 @@
         teamB.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
           tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push(p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + ') -> ' + p.strokes + ' ' + shotWord);
+          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord);
         });
       }
 
@@ -418,7 +418,7 @@
       latestSummary = lines.join('\n').trim();
 
       var waLink = document.getElementById('wa-link');
-      waLink.href = 'https://wa.me' + encodeURIComponent(latestSummary);
+      waLink.href = 'whatsapp://send?text=' + encodeURIComponent(latestSummary);
 
       resultsBox.classList.remove('hidden');
     }
