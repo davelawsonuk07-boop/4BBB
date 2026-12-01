@@ -387,26 +387,30 @@
       var teamB = results.filter(function(p) { return p.team === 'Team B'; });
 
       var tableHtml = '';
-      var lines = ['*4BBB Matchplay Strokes*', 'Course: ' + course.label, ''];
+      var lines = [
+        '4BBB Matchplay Strokes',
+        course.label,
+        ''
+      ];
 
       if (teamA.length > 0) {
         tableHtml += '<tr class="table-team-row"><td colspan="4">Team A</td></tr>';
-        lines.push('*Team A*');
+        lines.push('TEAM A');
         teamA.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
           tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push('- ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+          lines.push(p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + ') -> ' + p.strokes + ' ' + shotWord);
         });
         lines.push('');
       }
 
       if (teamB.length > 0) {
         tableHtml += '<tr class="table-team-row"><td colspan="4">Team B</td></tr>';
-        lines.push('*Team B*');
+        lines.push('TEAM B');
         teamB.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
           tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push('- ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+          lines.push(p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + ') -> ' + p.strokes + ' ' + shotWord);
         });
       }
 
@@ -414,7 +418,7 @@
       latestSummary = lines.join('\n').trim();
 
       var waLink = document.getElementById('wa-link');
-      waLink.href = 'https://whatsapp.com' + encodeURIComponent(latestSummary);
+      waLink.href = 'https://wa.me' + encodeURIComponent(latestSummary);
 
       resultsBox.classList.remove('hidden');
     }
