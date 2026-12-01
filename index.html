@@ -136,6 +136,17 @@
       font-weight: 600;
     }
 
+    .table-team-row td {
+      background-color: #f9fafb;
+      color: #065f46;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 6px 6px;
+      text-align: left;
+    }
+
     .strokes-badge {
       display: inline-block;
       background: #065f46;
@@ -143,6 +154,27 @@
       font-weight: 700;
       padding: 4px 12px;
       border-radius: 14px;
+    }
+
+    .whatsapp-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 16px;
+      padding: 12px;
+      background-color: #25D366;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .whatsapp-btn:hover {
+      background-color: #1ebe5d;
     }
 
     .footer-note {
@@ -161,8 +193,8 @@
     <div class="course-select">
       <label for="course">Select Course:</label>
       <select id="course" onchange="handleCourseChange()">
-        <option value="yellow" selected>Donnington Grove Yellow Course (Slope 132 | CR 71.8 | Par 72)</option>
-        <option value="red">Donnington Grove Mens Red Course (Slope 122 | CR 68.6 | Par 72)</option>
+        <option value="yellow" selected>Yellow Course (Slope 132 | CR 71.8 | Par 72)</option>
+        <option value="red">Red Course (Slope 122 | CR 68.6 | Par 72)</option>
         <option value="custom">Custom Course (Enter Slope, CR &amp; Par)</option>
       </select>
     </div>
@@ -217,16 +249,22 @@
         </thead>
         <tbody id="results-body"></tbody>
       </table>
+
+      <button type="button" class="whatsapp-btn" onclick="shareToWhatsApp()">
+        Share Strokes to WhatsApp
+      </button>
     </div>
 
     <div class="footer-note">4BBB Matchplay (90% of Difference from Lowest Playing Hcp)</div>
   </div>
-
   <script>
     const courses = {
-      red: { slope: 122, cr: 68.6, par: 72 },
-      yellow: { slope: 132, cr: 71.8, par: 72 }
+      red: { name: 'Red Course', slope: 122, cr: 68.6, par: 72 },
+      yellow: { name: 'Yellow Course', slope: 132, cr: 71.8, par: 72 }
     };
+
+    let latestResults = [];
+    let latestCourseLabel = '';
 
     function handleCourseChange() {
       const courseKey = document.getElementById('course').value;
@@ -244,7 +282,14 @@
     function getActiveCourse() {
       const courseKey = document.getElementById('course').value;
       if (courseKey !== 'custom') {
-        return courses[courseKey];
+        const c = courses[courseKey];
+        return {
+          name: c.name,
+          slope: c.slope,
+          cr: c.cr,
+          par: c.par,
+          label: c.name + ' (Slope ' + c.slope + ' | CR ' + c.cr + ' | Par ' + c.par + ')'
+        };
       }
 
       const slope = parseFloat(document.getElementById('custom-slope').value);
@@ -255,7 +300,12 @@
         return null;
       }
 
-      return { slope, cr, par };
+      return {
+        slope: slope,
+        cr: cr,
+        par: par,
+        label: 'Custom Course (Slope ' + slope + ' | CR ' + cr + ' | Par ' + par + ')'
+      };
     }
 
     function calculate() {
@@ -265,21 +315,25 @@
 
       if (!course) {
         resultsBox.classList.add('hidden');
+        latestResults = [];
         return;
       }
 
       const players = [];
 
       for (let i = 1; i <= 4; i++) {
-        const rawName = document.getElementById(`name${i}`).value.trim();
-        const hiVal = parseFloat(document.getElementById(`hi${i}`).value);
+        const rawName = document.getElementById('name' + i).value.trim();
+        const hiVal = parseFloat(document.getElementById('hi' + i).value);
 
         if (!isNaN(hiVal)) {
           const exactCH = hiVal * (course.slope / 113) + (course.cr - course.par);
           const playingHcp = Math.round(exactCH);
 
           players.push({
-            name: rawName || `Player ${i}`,
+            slot: i,
+            team: i <= 2 ? 'Team A' : 'Team B',
+            name: rawName || ('Player ' + i),
+            hi: hiVal.toFixed(1),
             exactCH: exactCH.toFixed(1),
             playingHcp: playingHcp
           });
@@ -288,25 +342,91 @@
 
       if (players.length < 2) {
         resultsBox.classList.add('hidden');
+        latestResults = [];
         return;
       }
 
-      const lowestPlaying = Math.min(...players.map(p => p.playingHcp));
+      const lowestPlaying = Math.min.apply(null, players.map(function(p) { return p.playingHcp; }));
 
-      resultsBody.innerHTML = players.map(p => {
+      latestCourseLabel = course.label;
+      latestResults = players.map(function(p) {
         const diff = p.playingHcp - lowestPlaying;
         const strokes = Math.round(diff * 0.9);
-        return `
-          <tr>
-            <td>${p.name}</td>
-            <td>${p.exactCH}</td>
-            <td>${p.playingHcp}</td>
-            <td><span class="strokes-badge">${strokes}</span></td>
-          </tr>
-        `;
-      }).join('');
+        return {
+          slot: p.slot,
+          team: p.team,
+          name: p.name,
+          hi: p.hi,
+          exactCH: p.exactCH,
+          playingHcp: p.playingHcp,
+          strokes: strokes
+        };
+      });
 
+      const teamA = latestResults.filter(function(p) { return p.team === 'Team A'; });
+      const teamB = latestResults.filter(function(p) { return p.team === 'Team B'; });
+
+      let tableHtml = '';
+
+      if (teamA.length > 0) {
+        tableHtml += '<tr class="table-team-row"><td colspan="4">Team A</td></tr>';
+        tableHtml += teamA.map(function(p) {
+          return '<tr>' +
+            '<td>' + p.name + '</td>' +
+            '<td>' + p.exactCH + '</td>' +
+            '<td>' + p.playingHcp + '</td>' +
+            '<td><span class="strokes-badge">' + p.strokes + '</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      if (teamB.length > 0) {
+        tableHtml += '<tr class="table-team-row"><td colspan="4">Team B</td></tr>';
+        tableHtml += teamB.map(function(p) {
+          return '<tr>' +
+            '<td>' + p.name + '</td>' +
+            '<td>' + p.exactCH + '</td>' +
+            '<td>' + p.playingHcp + '</td>' +
+            '<td><span class="strokes-badge">' + p.strokes + '</span></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      resultsBody.innerHTML = tableHtml;
       resultsBox.classList.remove('hidden');
+    }
+
+    function shareToWhatsApp() {
+      if (latestResults.length < 2) return;
+
+      const teamA = latestResults.filter(function(p) { return p.team === 'Team A'; });
+      const teamB = latestResults.filter(function(p) { return p.team === 'Team B'; });
+
+      let lines = [
+        '*4BBB Matchplay Strokes*',
+        'Course: ' + latestCourseLabel,
+        ''
+      ];
+
+      if (teamA.length > 0) {
+        lines.push('*Team A*');
+        teamA.forEach(function(p) {
+          const shotWord = p.strokes === 1 ? 'shot' : 'shots';
+          lines.push('• ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+        });
+        lines.push('');
+      }
+
+      if (teamB.length > 0) {
+        lines.push('*Team B*');
+        teamB.forEach(function(p) {
+          const shotWord = p.strokes === 1 ? 'shot' : 'shots';
+          lines.push('• ' + p.name + ' (HI ' + p.hi + ' | Playing ' + p.playingHcp + '): *' + p.strokes + ' ' + shotWord + '*');
+        });
+      }
+
+      const message = encodeURIComponent(lines.join('\n').trim());
+      window.open('https://wa.me' + message, '_blank');
     }
   </script>
 
