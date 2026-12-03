@@ -57,6 +57,17 @@
       box-shadow: 0 0 0 2px rgba(6, 95, 70, 0.15);
     }
 
+    .caps-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
     .custom-course-grid {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
@@ -147,6 +158,14 @@
       text-align: left;
     }
 
+    .cap-note {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #b45309;
+      margin-top: 2px;
+    }
+
     .strokes-badge {
       display: inline-block;
       background: #065f46;
@@ -209,7 +228,7 @@
 
   <div class="calc-card">
     <h2>Donnington Grove 4BBB Matchplay Calculator</h2>
-    
+
     <div class="course-select">
       <label for="course">Select Course:</label>
       <select id="course" onchange="handleCourseChange()">
@@ -231,6 +250,17 @@
       <div class="custom-field">
         <label for="custom-par">Par</label>
         <input type="number" id="custom-par" placeholder="e.g. 72" step="1" oninput="calculate()">
+      </div>
+    </div>
+
+    <div class="caps-grid">
+      <div class="custom-field">
+        <label for="max-hi">Max HI Limit (Optional)</label>
+        <input type="number" id="max-hi" placeholder="No limit" step="0.1" oninput="calculate()">
+      </div>
+      <div class="custom-field">
+        <label for="max-ph">Max PH Limit (Optional)</label>
+        <input type="number" id="max-ph" placeholder="No limit" step="1" oninput="calculate()">
       </div>
     </div>
 
@@ -282,6 +312,7 @@
 
     <div class="footer-note">4BBB Matchplay (90% of Difference from Lowest Playing Hcp)</div>
   </div>
+
   <script>
     var courses = {
       red: { name: 'Red Course', slope: 122, cr: 68.6, par: 72 },
@@ -325,6 +356,7 @@
       }
 
       return {
+        name: 'Custom Course',
         slope: slope,
         cr: cr,
         par: par,
@@ -342,6 +374,12 @@
         return;
       }
 
+      var rawMaxHi = parseFloat(document.getElementById('max-hi').value);
+      var maxHi = isNaN(rawMaxHi) ? null : rawMaxHi;
+
+      var rawMaxPh = parseFloat(document.getElementById('max-ph').value);
+      var maxPh = isNaN(rawMaxPh) ? null : Math.round(rawMaxPh);
+
       var players = [];
 
       for (var i = 1; i <= 4; i++) {
@@ -349,16 +387,36 @@
         var hiVal = parseFloat(document.getElementById('hi' + i).value);
 
         if (!isNaN(hiVal)) {
-          var exactCH = hiVal * (course.slope / 113) + (course.cr - course.par);
-          var playingHcp = Math.round(exactCH);
+          var hiCapped = false;
+          var effectiveHi = hiVal;
+
+          if (maxHi !== null && effectiveHi > maxHi) {
+            effectiveHi = maxHi;
+            hiCapped = true;
+          }
+
+          var exactCH = effectiveHi * (course.slope / 113) + (course.cr - course.par);
+          var rawPlayingHcp = Math.round(exactCH);
+          var phCapped = false;
+          var playingHcp = rawPlayingHcp;
+
+          if (maxPh !== null && playingHcp > maxPh) {
+            playingHcp = maxPh;
+            phCapped = true;
+          }
+
+          var capTags = [];
+          if (hiCapped) capTags.push('HI capped at ' + effectiveHi.toFixed(1));
+          if (phCapped) capTags.push('PH capped at ' + playingHcp);
 
           players.push({
             slot: i,
             team: i <= 2 ? 'Team A' : 'Team B',
             name: rawName || ('Player ' + i),
-            hi: hiVal.toFixed(1),
+            hi: effectiveHi.toFixed(1),
             exactCH: exactCH.toFixed(1),
-            playingHcp: playingHcp
+            playingHcp: playingHcp,
+            capNote: capTags.join(', ')
           });
         }
       }
@@ -379,7 +437,8 @@
           hi: p.hi,
           exactCH: p.exactCH,
           playingHcp: p.playingHcp,
-          strokes: strokes
+          strokes: strokes,
+          capNote: p.capNote
         };
       });
 
@@ -389,17 +448,27 @@
       var tableHtml = '';
       var lines = [
         '4BBB Matchplay Strokes',
-        course.label,
-        ''
+        course.label
       ];
+
+      if (maxHi !== null || maxPh !== null) {
+        var capSummaryParts = [];
+        if (maxHi !== null) capSummaryParts.push('Max HI: ' + maxHi.toFixed(1));
+        if (maxPh !== null) capSummaryParts.push('Max PH: ' + maxPh);
+        lines.push('Limits: ' + capSummaryParts.join(' | '));
+      }
+
+      lines.push('');
 
       if (teamA.length > 0) {
         tableHtml += '<tr class="table-team-row"><td colspan="4">Team A</td></tr>';
         lines.push('TEAM A');
         teamA.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
-          tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord);
+          var noteHtml = p.capNote ? '<span class="cap-note">' + p.capNote + '</span>' : '';
+          var noteText = p.capNote ? ' [' + p.capNote + ']' : '';
+          tableHtml += '<tr><td>' + p.name + noteHtml + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
+          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord + noteText);
         });
         lines.push('');
       }
@@ -409,8 +478,10 @@
         lines.push('TEAM B');
         teamB.forEach(function(p) {
           var shotWord = p.strokes === 1 ? 'shot' : 'shots';
-          tableHtml += '<tr><td>' + p.name + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
-          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord);
+          var noteHtml = p.capNote ? '<span class="cap-note">' + p.capNote + '</span>' : '';
+          var noteText = p.capNote ? ' [' + p.capNote + ']' : '';
+          tableHtml += '<tr><td>' + p.name + noteHtml + '</td><td>' + p.exactCH + '</td><td>' + p.playingHcp + '</td><td><span class="strokes-badge">' + p.strokes + '</span></td></tr>';
+          lines.push(p.name + ' (HI ' + p.hi + ', PH ' + p.playingHcp + ') = ' + p.strokes + ' ' + shotWord + noteText);
         });
       }
 
